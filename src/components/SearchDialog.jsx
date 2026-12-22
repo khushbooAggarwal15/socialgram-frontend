@@ -1,25 +1,37 @@
 import { useEffect, useState } from "react";
+import { Close } from "@mui/icons-material";
 import {
   Box,
-  Dialog,
-  DialogTitle,
+  Button,
+  Drawer,
+  IconButton,
   InputBase,
   Typography,
 } from "@mui/material";
+import { useDispatch, useSelector } from "react-redux";
 import { searchUsers } from "api";
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  removeRecentSearch,
+} from "state";
 import UserRow from "./UserRow";
 
 const SEARCH_DELAY_MS = 300;
 
-const SearchDialog = ({ onClose }) => {
+/** A panel that slides out next to the side bar, or over the page on phones. */
+const SearchDialog = ({ onClose, offset }) => {
   const [text, setText] = useState("");
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState("");
+  const dispatch = useDispatch();
+  const recent = useSelector((state) => state.recentSearches);
   const query = text.trim();
+  const people = query ? results : recent;
 
   useEffect(() => {
     setResults([]);
-    setStatus(query ? "Searching..." : "Find people by name");
+    setStatus(query ? "Searching..." : "");
     if (!query) return undefined;
 
     let isCurrent = true;
@@ -28,7 +40,7 @@ const SearchDialog = ({ onClose }) => {
         const users = await searchUsers(query);
         if (!isCurrent) return;
         setResults(users);
-        setStatus(users.length === 0 ? "No people found" : "");
+        setStatus(users.length === 0 ? "No results found." : "");
       } catch (err) {
         if (isCurrent) setStatus(err.message);
       }
@@ -40,10 +52,35 @@ const SearchDialog = ({ onClose }) => {
     };
   }, [query]);
 
+  const handleOpen = (person) => {
+    dispatch(addRecentSearch({ person }));
+    onClose();
+  };
+
   return (
-    <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitle fontWeight={600}>Search</DialogTitle>
-      <Box px={3} pb={3} minHeight={320}>
+    <Drawer
+      open
+      anchor="left"
+      onClose={onClose}
+      BackdropProps={{ invisible: true }}
+      PaperProps={{
+        "aria-label": "Search",
+        sx: {
+          left: offset,
+          width: { xs: "100%", md: 400 },
+          borderRadius: { md: "0 20px 20px 0" },
+        },
+      }}
+    >
+      <Box display="flex" alignItems="center" px={3} pt={3} pb={2}>
+        <Typography component="h2" fontSize={24} fontWeight={600} flexGrow={1}>
+          Search
+        </Typography>
+        <IconButton aria-label="Close search" edge="end" onClick={onClose}>
+          <Close />
+        </IconButton>
+      </Box>
+      <Box px={3} pb={2} borderBottom={1} borderColor="divider">
         <InputBase
           autoFocus
           fullWidth
@@ -51,24 +88,71 @@ const SearchDialog = ({ onClose }) => {
           inputProps={{ "aria-label": "Search people" }}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          sx={{ bgcolor: "field", borderRadius: 1, px: 2, py: 0.75, mb: 2 }}
+          endAdornment={
+            text && (
+              <IconButton
+                aria-label="Clear search"
+                size="small"
+                onClick={() => setText("")}
+              >
+                <Close fontSize="small" />
+              </IconButton>
+            )
+          }
+          sx={{ bgcolor: "action.hover", borderRadius: 1, px: 2, py: 0.75 }}
         />
-        {status && <Typography color="text.secondary">{status}</Typography>}
+      </Box>
+
+      <Box px={3} py={2} overflow="auto">
+        {!query && (
+          <Box display="flex" alignItems="center" mb={1} minHeight={32}>
+            <Typography fontSize={16} fontWeight={600} flexGrow={1}>
+              Recent
+            </Typography>
+            {recent.length > 0 && (
+              <Button size="small" onClick={() => dispatch(clearRecentSearches())}>
+                Clear all
+              </Button>
+            )}
+          </Box>
+        )}
+        {!query && recent.length === 0 && (
+          <Typography color="text.secondary" textAlign="center" py={6}>
+            No recent searches.
+          </Typography>
+        )}
+        {query && status && (
+          <Typography color="text.secondary" textAlign="center" py={6}>
+            {status}
+          </Typography>
+        )}
         <Box display="flex" flexDirection="column" gap={2}>
-          {results.map((user) => (
-            <UserRow
-              key={user._id}
-              userId={user._id}
-              name={`${user.firstName} ${user.lastName}`}
-              subtitle={user.occupation}
-              picturePath={user.picturePath}
-              size={44}
-              onClick={onClose}
-            />
+          {people.map((person) => (
+            <Box key={person._id} display="flex" alignItems="center" gap={1}>
+              <UserRow
+                userId={person._id}
+                name={`${person.firstName} ${person.lastName}`}
+                subtitle={person.occupation}
+                picturePath={person.picturePath}
+                size={44}
+                onClick={() => handleOpen(person)}
+              />
+              {!query && (
+                <IconButton
+                  aria-label={`Remove ${person.firstName} ${person.lastName}`}
+                  size="small"
+                  onClick={() =>
+                    dispatch(removeRecentSearch({ personId: person._id }))
+                  }
+                >
+                  <Close fontSize="small" />
+                </IconButton>
+              )}
+            </Box>
           ))}
         </Box>
       </Box>
-    </Dialog>
+    </Drawer>
   );
 };
 

@@ -1,81 +1,26 @@
 import { useState } from "react";
-import { Alert, Box, Button, TextField } from "@mui/material";
+import { Box, Button, TextField } from "@mui/material";
 import { Formik } from "formik";
-import { useDispatch } from "react-redux";
-import * as yup from "yup";
-import * as api from "api";
-import ImageDropzone from "components/ImageDropzone";
-import { setLogin } from "state";
+import FormMessage from "components/FormMessage";
 
-const requiredText = (label, max) =>
-  yup
-    .string()
-    .trim()
-    .required(`${label} is required`)
-    .max(max, `Use at most ${max} characters`);
-
-const registerSchema = yup.object({
-  email: requiredText("Email", 254).email("Enter a valid email"),
-  firstName: requiredText("First name", 50),
-  lastName: requiredText("Last name", 50),
-  password: yup
-    .string()
-    .required("Password is required")
-    .min(5, "Use at least 5 characters")
-    .max(72, "Use at most 72 characters"),
-});
-
-const loginSchema = yup.object({
-  email: yup
-    .string()
-    .trim()
-    .required("Email is required")
-    .email("Enter a valid email"),
-  password: yup.string().required("Password is required"),
-});
-
-const EMAIL = { name: "email", label: "Email", autoComplete: "email" };
-const LOGIN_FIELDS = [
-  EMAIL,
-  {
-    name: "password",
-    label: "Password",
-    type: "password",
-    autoComplete: "current-password",
-  },
-];
-const REGISTER_FIELDS = [
-  EMAIL,
-  { name: "firstName", label: "First name", autoComplete: "given-name" },
-  { name: "lastName", label: "Last name", autoComplete: "family-name" },
-  {
-    name: "password",
-    label: "Password",
-    type: "password",
-    autoComplete: "new-password",
-  },
-];
-
-const Form = ({ isLogin, registeredEmail, onRegistered }) => {
+/**
+ * The form used by log in and by every sign-up step. Errors thrown by onSubmit
+ * are shown under the button. "children" may be a function of Formik's props.
+ */
+const Form = ({
+  fields,
+  initialValues,
+  validationSchema,
+  submitLabel,
+  onSubmit,
+  children,
+}) => {
   const [error, setError] = useState("");
-  const dispatch = useDispatch();
-  const fields = isLogin ? LOGIN_FIELDS : REGISTER_FIELDS;
-  const initialValues = {
-    ...Object.fromEntries(fields.map(({ name }) => [name, ""])),
-    email: registeredEmail,
-    ...(!isLogin && { picture: null }),
-  };
 
   const handleSubmit = async (values) => {
     setError("");
     try {
-      if (isLogin) {
-        // Once the user is stored, App redirects to the home page.
-        dispatch(setLogin(await api.login(values)));
-      } else {
-        await api.register(values);
-        onRegistered(values.email);
-      }
+      await onSubmit(values);
     } catch (err) {
       setError(err.message);
     }
@@ -84,61 +29,44 @@ const Form = ({ isLogin, registeredEmail, onRegistered }) => {
   return (
     <Formik
       initialValues={initialValues}
-      validationSchema={isLogin ? loginSchema : registerSchema}
+      validationSchema={validationSchema}
       onSubmit={handleSubmit}
     >
-      {({
-        values,
-        errors,
-        touched,
-        handleBlur,
-        handleChange,
-        handleSubmit: submitForm,
-        setFieldValue,
-        isSubmitting,
-      }) => (
+      {(formik) => (
         <Box
           component="form"
           noValidate
-          onSubmit={submitForm}
+          onSubmit={formik.handleSubmit}
           display="flex"
           flexDirection="column"
-          gap={1}
+          gap={1.5}
         >
-          {!isLogin && (
-            <ImageDropzone
-              file={values.picture}
-              onSelect={(file) => setFieldValue("picture", file)}
-              placeholder="Add profile photo (optional)"
-            />
-          )}
-          {fields.map((field) => (
-            <TextField
-              key={field.name}
-              {...field}
-              size="small"
-              value={values[field.name]}
-              onBlur={handleBlur}
-              onChange={handleChange}
-              error={Boolean(touched[field.name] && errors[field.name])}
-              helperText={touched[field.name] && errors[field.name]}
-              InputProps={{ sx: { bgcolor: "field" } }}
-            />
-          ))}
+          {typeof children === "function" ? children(formik) : children}
+          {fields.map((field) => {
+            const message = formik.touched[field.name] && formik.errors[field.name];
+            return (
+              <TextField
+                key={field.name}
+                id={field.name}
+                {...field}
+                value={formik.values[field.name]}
+                onBlur={formik.handleBlur}
+                onChange={formik.handleChange}
+                error={Boolean(message)}
+                helperText={message}
+                InputProps={{ sx: { bgcolor: "field" } }}
+              />
+            );
+          })}
           <Button
             type="submit"
             variant="contained"
-            disabled={isSubmitting}
-            sx={{ mt: 1 }}
+            size="large"
+            disabled={formik.isSubmitting}
           >
-            {isLogin ? "Log in" : "Sign up"}
+            {submitLabel}
           </Button>
-          {error && <Alert severity="error">{error}</Alert>}
-          {registeredEmail && !error && (
-            <Alert severity="success">
-              Account created. You can log in now.
-            </Alert>
-          )}
+          {error && <FormMessage>{error}</FormMessage>}
         </Box>
       )}
     </Formik>

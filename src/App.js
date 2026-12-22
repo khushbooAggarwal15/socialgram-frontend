@@ -4,6 +4,7 @@ import { createTheme } from "@mui/material/styles";
 import { useSelector } from "react-redux";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Notice from "components/Notice";
+import ExplorePage from "Pages/explorePage";
 import HomePage from "Pages/homePage";
 import Layout from "Pages/layout";
 import LoginPage from "Pages/loginPage";
@@ -27,6 +28,7 @@ function App() {
             />
             <Route element={isAuth ? <Layout /> : <Navigate to="/" replace />}>
               <Route path="/home" element={<HomePage />} />
+              <Route path="/explore" element={<ExplorePage />} />
               <Route path="/profile/:userId" element={<ProfilePage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

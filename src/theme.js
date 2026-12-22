@@ -10,6 +10,7 @@ const FONT_FAMILY = [
 
 export const LOGO_FONT = '"Grand Hotel", cursive';
 export const LIKE_COLOR = "#FF3040";
+export const ERROR_COLOR = "#ED4956";
 export const STORY_RING =
   "linear-gradient(45deg, #FEC053, #F2703F 35%, #E0338B 70%, #A033C8)";
 
@@ -31,8 +32,8 @@ const palettes = {
 };
 
 export const themeSettings = (mode) => ({
-  palette: { mode, ...palettes[mode] },
-  shape: { borderRadius: 8 },
+  palette: { mode, error: { main: ERROR_COLOR }, ...palettes[mode] },
+  shape: { borderRadius: 12 },
   typography: {
     fontFamily: FONT_FAMILY,
     fontSize: 14,
@@ -43,6 +44,6 @@ export const themeSettings = (mode) => ({
   components: {
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: 12 } } },
+    MuiDialog: { styleOverrides: { paper: { borderRadius: 20 } } },
   },
 });

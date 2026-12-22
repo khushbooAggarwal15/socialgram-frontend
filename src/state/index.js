@@ -5,6 +5,7 @@ export const initialState = {
   user: null, // user.friends is always a list of ids
   token: null,
   posts: [],
+  recentSearches: [], // people opened from search, latest first
   notice: null, // { message, severity } shown by <Notice />
 };
 
@@ -12,6 +13,8 @@ export const initialState = {
 const changePostCount = (state, change) => {
   if (state.user?.postCount !== undefined) state.user.postCount += change;
 };
+
+const MAX_RECENT_SEARCHES = 10;
 
 const authSlice = createSlice({
   name: "auth",
@@ -28,10 +31,20 @@ const authSlice = createSlice({
     setLogout: (state) => {
       state.user = null;
       state.token = null;
+      state.recentSearches = [];
       state.posts = [];
     },
     setUser: (state, action) => {
-      if (state.user) state.user = action.payload.user;
+      if (!state.user) return;
+      const { user } = action.payload;
+      state.user = user;
+      // Loaded posts show their author's details too.
+      state.posts.forEach((post) => {
+        if (post.userId !== user._id) return;
+        post.firstName = user.firstName;
+        post.lastName = user.lastName;
+        post.userPicturePath = user.picturePath;
+      });
     },
     setFriends: (state, action) => {
       if (state.user) state.user.friends = action.payload.friends;
@@ -60,6 +73,21 @@ const authSlice = createSlice({
       );
       changePostCount(state, -1);
     },
+    addRecentSearch: (state, action) => {
+      const { person } = action.payload;
+      state.recentSearches = [
+        person,
+        ...state.recentSearches.filter(({ _id }) => _id !== person._id),
+      ].slice(0, MAX_RECENT_SEARCHES);
+    },
+    removeRecentSearch: (state, action) => {
+      state.recentSearches = state.recentSearches.filter(
+        ({ _id }) => _id !== action.payload.personId
+      );
+    },
+    clearRecentSearches: (state) => {
+      state.recentSearches = [];
+    },
     showNotice: (state, action) => {
       const { message, severity = "error" } = action.payload;
       state.notice = { message, severity };
@@ -81,6 +109,9 @@ export const {
   addPost,
   setPost,
   removePost,
+  addRecentSearch,
+  removeRecentSearch,
+  clearRecentSearches,
   showNotice,
   clearNotice,
 } = authSlice.actions;

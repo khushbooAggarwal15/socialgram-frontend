@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ChatBubble, Favorite } from "@mui/icons-material";
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Dialog, Typography } from "@mui/material";
 import { assetUrl } from "config";
+import PostWidget from "Pages/widgets/PostWidget";
 
 const Tile = ({ post, onClick }) => {
   const [isImageBroken, setIsImageBroken] = useState(false);
@@ -15,6 +16,7 @@ const Tile = ({ post, onClick }) => {
         position: "relative",
         aspectRatio: "1",
         overflow: "hidden",
+        borderRadius: 1,
         bgcolor: "field",
         "&:hover .stats, &.Mui-focusVisible .stats": { opacity: 1 },
       }}
@@ -66,19 +68,36 @@ const Tile = ({ post, onClick }) => {
   );
 };
 
-const PostGrid = ({ posts, onSelect }) => (
-  <Box
-    display="grid"
-    gridTemplateColumns="repeat(3, minmax(0, 1fr))"
-    gap="4px"
-    borderTop={1}
-    borderColor="divider"
-    pt="4px"
-  >
-    {posts.map((post) => (
-      <Tile key={post._id} post={post} onClick={() => onSelect(post._id)} />
-    ))}
-  </Box>
-);
+/** A grid of posts that open in a dialog. */
+const PostGrid = ({ posts }) => {
+  const [openPostId, setOpenPostId] = useState(null);
+  const openPost = posts.find((post) => post._id === openPostId);
+
+  return (
+    <>
+      <Box
+        display="grid"
+        gridTemplateColumns="repeat(3, minmax(0, 1fr))"
+        gap="4px"
+        pt="4px"
+      >
+        {posts.map((post) => (
+          <Tile
+            key={post._id}
+            post={post}
+            onClick={() => setOpenPostId(post._id)}
+          />
+        ))}
+      </Box>
+      {openPost && (
+        <Dialog open fullWidth maxWidth="sm" onClose={() => setOpenPostId(null)}>
+          <Box px={{ md: 2 }} pb={1}>
+            <PostWidget post={openPost} showComments />
+          </Box>
+        </Dialog>
+      )}
+    </>
+  );
+};
 
 export default PostGrid;

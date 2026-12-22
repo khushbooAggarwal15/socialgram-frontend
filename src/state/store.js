@@ -17,7 +17,7 @@ const persistConfig = {
   key: "socialgram",
   version: 1,
   storage,
-  whitelist: ["mode", "user", "token"],
+  whitelist: ["mode", "user", "token", "recentSearches"],
 };
 
 export const store = configureStore({

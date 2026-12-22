@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
 import { AddPhotoAlternateOutlined } from "@mui/icons-material";
 import { Box, Typography } from "@mui/material";
 import Dropzone from "react-dropzone";
 import { useDispatch } from "react-redux";
+import usePreview from "hooks/usePreview";
 import { showNotice } from "state";
 
 const ACCEPTED_TYPES = {
@@ -10,21 +10,7 @@ const ACCEPTED_TYPES = {
   "image/png": [".png"],
 };
 
-const usePreview = (file) => {
-  const [url, setUrl] = useState(null);
-  useEffect(() => {
-    if (!file) {
-      setUrl(null);
-      return undefined;
-    }
-    const objectUrl = URL.createObjectURL(file);
-    setUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
-  return url;
-};
-
-const ImageDropzone = ({ file, onSelect, placeholder, height = 120 }) => {
+const ImageDropzone = ({ file, onSelect, placeholder, height = 120, children }) => {
   const dispatch = useDispatch();
   const preview = usePreview(file);
 
@@ -34,7 +20,7 @@ const ImageDropzone = ({ file, onSelect, placeholder, height = 120 }) => {
       multiple={false}
       onDropAccepted={([accepted]) => onSelect(accepted)}
       onDropRejected={() =>
-        dispatch(showNotice({ message: "Please choose one JPG or PNG image" }))
+        dispatch(showNotice({ message: "Please choose one JPG or PNG photo." }))
       }
     >
       {({ getRootProps, getInputProps }) => (
@@ -63,6 +49,7 @@ const ImageDropzone = ({ file, onSelect, placeholder, height = 120 }) => {
             <>
               <AddPhotoAlternateOutlined fontSize="large" />
               <Typography>{placeholder}</Typography>
+              {children}
             </>
           )}
         </Box>

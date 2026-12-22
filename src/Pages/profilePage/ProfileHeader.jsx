@@ -1,4 +1,10 @@
-import { Box, ButtonBase, Typography, useMediaQuery } from "@mui/material";
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Typography,
+  useMediaQuery,
+} from "@mui/material";
 import { useSelector } from "react-redux";
 import FriendButton from "components/FriendButton";
 import UserImage from "components/UserImage";
@@ -9,7 +15,7 @@ const Stat = ({ value, label }) => (
   </Typography>
 );
 
-const ProfileHeader = ({ user, onFriendsClick }) => {
+const ProfileHeader = ({ user, onFriendsClick, onEditClick }) => {
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const currentUser = useSelector((state) => state.user);
   const name = `${user.firstName} ${user.lastName}`;
@@ -40,6 +46,16 @@ const ProfileHeader = ({ user, onFriendsClick }) => {
             {name}
           </Typography>
           <FriendButton friendId={user._id} name={name} variant="contained" />
+          {isOwnProfile && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="inherit"
+              onClick={onEditClick}
+            >
+              Edit profile
+            </Button>
+          )}
         </Box>
         <Box display="flex" gap={{ xs: 2, md: 5 }} mb={2}>
           <Stat value={postCount} label={postCount === 1 ? "post" : "posts"} />
@@ -50,6 +66,11 @@ const ProfileHeader = ({ user, onFriendsClick }) => {
             />
           </ButtonBase>
         </Box>
+        {user.bio && (
+          <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {user.bio}
+          </Typography>
+        )}
         {user.occupation && (
           <Typography fontWeight={600}>{user.occupation}</Typography>
         )}

@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { Box, Typography, useMediaQuery } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchUser } from "api";
+import { fetchFeed, fetchUser } from "api";
 import UserRow from "components/UserRow";
 import usePosts from "hooks/usePosts";
-import AdvertWidget from "Pages/widgets/AdvertWidget";
 import FriendListWidget from "Pages/widgets/FriendListWidget";
 import LoadMore from "Pages/widgets/LoadMore";
 import PostWidget from "Pages/widgets/PostWidget";
+import SuggestionsWidget from "Pages/widgets/SuggestionsWidget";
+import { APP_NAME } from "config";
 import { setUser, showNotice } from "state";
 
 const HomePage = () => {
@@ -15,7 +16,9 @@ const HomePage = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user);
   const userId = user?._id;
-  const { posts, isLoading, hasMore, loadMore } = usePosts();
+  const { posts, isLoading, hasMore, hasFailed, loadMore, reload } =
+    usePosts(fetchFeed);
+  const isEmpty = !isLoading && !hasFailed && posts.length === 0;
 
   // The saved copy may be out of date, for example if someone added you.
   useEffect(() => {
@@ -33,17 +36,23 @@ const HomePage = () => {
         {posts.map((post) => (
           <PostWidget key={post._id} post={post} />
         ))}
-        {!isLoading && posts.length === 0 && (
-          <Box textAlign="center" py={8}>
+        {isEmpty && (
+          <Box textAlign="center" py={8} px={2}>
             <Typography fontSize={22} fontWeight={700}>
-              No posts yet
+              Welcome to {APP_NAME}
             </Typography>
-            <Typography color="text.secondary">
-              Use Create to share the first one.
+            <Typography color="text.secondary" mb={4}>
+              Add friends to see their photos here, or share your first post.
             </Typography>
+            <SuggestionsWidget onChange={reload} />
           </Box>
         )}
-        <LoadMore isLoading={isLoading} hasMore={hasMore} onClick={loadMore} />
+        <LoadMore
+          isLoading={isLoading}
+          hasMore={hasMore}
+          hasFailed={hasFailed}
+          onLoad={loadMore}
+        />
       </Box>
 
       {isWide && (
@@ -59,9 +68,11 @@ const HomePage = () => {
             Your friends
           </Typography>
           <FriendListWidget userId={userId} />
-          <Box mt={4}>
-            <AdvertWidget />
-          </Box>
+          {posts.length > 0 && (
+            <Box mt={4}>
+              <SuggestionsWidget />
+            </Box>
+          )}
         </Box>
       )}
     </Box>

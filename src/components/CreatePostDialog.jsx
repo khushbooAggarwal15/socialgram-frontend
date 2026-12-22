@@ -1,32 +1,50 @@
 import { useState } from "react";
+import { ArrowBack, Close } from "@mui/icons-material";
 import {
   Box,
   Button,
   Dialog,
-  DialogActions,
-  DialogTitle,
+  IconButton,
   InputBase,
+  Typography,
 } from "@mui/material";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { createPost } from "api";
+import usePreview from "hooks/usePreview";
 import { addPost, showNotice } from "state";
+import ConfirmDialog from "./ConfirmDialog";
 import ImageDropzone from "./ImageDropzone";
+import UserImage from "./UserImage";
 
 const MAX_POST_LENGTH = 2000;
 
+/** Choose a photo, then write a caption and share. */
 const CreatePostDialog = ({ onClose, onCreated }) => {
   const [image, setImage] = useState(null);
   const [description, setDescription] = useState("");
   const [isPosting, setIsPosting] = useState(false);
+  const [isDiscarding, setIsDiscarding] = useState(false);
   const dispatch = useDispatch();
-  const isEmpty = !description.trim() && !image;
+  const user = useSelector((state) => state.user);
+  const preview = usePreview(image);
+
+  const handleClose = () => {
+    if (isPosting) return;
+    if (image) setIsDiscarding(true);
+    else onClose();
+  };
 
   const handlePost = async () => {
     setIsPosting(true);
     try {
       const post = await createPost({ description, picture: image });
       dispatch(addPost({ post }));
-      dispatch(showNotice({ message: "Post shared", severity: "success" }));
+      dispatch(
+        showNotice({
+          message: "Your post has been shared.",
+          severity: "success",
+        })
+      );
       onCreated();
     } catch (err) {
       dispatch(showNotice({ message: err.message }));
@@ -35,54 +53,124 @@ const CreatePostDialog = ({ onClose, onCreated }) => {
   };
 
   return (
-    <Dialog
-      open
-      fullWidth
-      maxWidth="xs"
-      onClose={isPosting ? undefined : onClose}
-    >
-      <DialogTitle textAlign="center" fontSize="1rem" fontWeight={600}>
-        Create new post
-      </DialogTitle>
-      <Box px={3}>
-        <ImageDropzone
-          file={image}
-          onSelect={setImage}
-          placeholder="Drag a photo here, or click to choose"
-          height={300}
-        />
-        {image && (
-          <Button size="small" color="error" onClick={() => setImage(null)}>
-            Remove photo
-          </Button>
-        )}
-        <InputBase
-          multiline
-          fullWidth
-          minRows={3}
-          maxRows={8}
-          placeholder="Write a caption..."
-          inputProps={{
-            maxLength: MAX_POST_LENGTH,
-            "aria-label": "Write a caption",
-          }}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          sx={{ mt: 1 }}
-        />
+    <Dialog open fullWidth maxWidth={image ? "md" : "sm"} onClose={handleClose}>
+      <Box
+        display="grid"
+        gridTemplateColumns="80px 1fr 80px"
+        alignItems="center"
+        px={1}
+        minHeight={48}
+        borderBottom={1}
+        borderColor="divider"
+      >
+        <Box>
+          {image && (
+            <IconButton
+              aria-label="Choose another photo"
+              disabled={isPosting}
+              onClick={() => setImage(null)}
+            >
+              <ArrowBack />
+            </IconButton>
+          )}
+        </Box>
+        <Typography component="h2" fontSize={16} fontWeight={600} textAlign="center">
+          Create new post
+        </Typography>
+        <Box textAlign="right">
+          {image ? (
+            <Button disabled={isPosting} onClick={handlePost}>
+              {isPosting ? "Sharing..." : "Share"}
+            </Button>
+          ) : (
+            <IconButton aria-label="Close" onClick={handleClose}>
+              <Close />
+            </IconButton>
+          )}
+        </Box>
       </Box>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button color="inherit" disabled={isPosting} onClick={onClose}>
-          Cancel
-        </Button>
-        <Button
-          variant="contained"
-          disabled={isEmpty || isPosting}
-          onClick={handlePost}
+
+      {!image && (
+        <Box p={2}>
+          <ImageDropzone
+            onSelect={setImage}
+            placeholder="Drag a photo here"
+            height={400}
+          >
+            {/* A click anywhere in the box opens the file picker. */}
+            <Button variant="contained" sx={{ mt: 2 }}>
+              Select from device
+            </Button>
+          </ImageDropzone>
+        </Box>
+      )}
+
+      {image && (
+        <Box
+          display="flex"
+          flexDirection={{ xs: "column", md: "row" }}
+          minHeight={{ md: 480 }}
+          overflow="auto"
         >
-          {isPosting ? "Sharing..." : "Share"}
-        </Button>
-      </DialogActions>
+          <Box
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+            flex={{ md: 3 }}
+            bgcolor="field"
+          >
+            {preview && (
+              <Box
+                component="img"
+                src={preview}
+                alt="Your photo"
+                sx={{
+                  width: "100%",
+                  maxHeight: { xs: 300, md: 560 },
+                  objectFit: "contain",
+                }}
+              />
+            )}
+          </Box>
+          <Box flex={{ md: 2 }} p={2}>
+            <Box display="flex" alignItems="center" gap={1.5} mb={1.5}>
+              <UserImage image={user?.picturePath} />
+              <Typography fontWeight={600} noWrap>
+                {user?.firstName} {user?.lastName}
+              </Typography>
+            </Box>
+            <InputBase
+              autoFocus
+              multiline
+              fullWidth
+              minRows={5}
+              maxRows={14}
+              placeholder="Write a caption..."
+              disabled={isPosting}
+              inputProps={{
+                maxLength: MAX_POST_LENGTH,
+                "aria-label": "Write a caption",
+              }}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+            <Typography variant="body2" color="text.secondary" textAlign="right">
+              {description.length.toLocaleString()}/
+              {MAX_POST_LENGTH.toLocaleString()}
+            </Typography>
+          </Box>
+        </Box>
+      )}
+
+      {isDiscarding && (
+        <ConfirmDialog
+          title="Discard post?"
+          text="If you leave, your photo and caption won't be saved."
+          action="Discard"
+          onConfirm={onClose}
+          onClose={() => setIsDiscarding(false)}
+        />
+      )}
     </Dialog>
   );
 };

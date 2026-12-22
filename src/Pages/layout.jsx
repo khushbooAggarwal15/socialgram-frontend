@@ -2,6 +2,8 @@ import { useState } from "react";
 import {
   AddBoxOutlined,
   DarkModeOutlined,
+  Explore,
+  ExploreOutlined,
   Home,
   HomeOutlined,
   LightModeOutlined,
@@ -65,6 +67,7 @@ const Layout = () => {
 
   const profilePath = `/profile/${user._id}`;
   const isHome = pathname === "/home";
+  const isExplore = pathname === "/explore";
   const isProfile = pathname === profilePath;
   const closeDialog = () => setDialog(null);
 
@@ -82,6 +85,12 @@ const Layout = () => {
       onClick: () => navigate("/home"),
     },
     { label: "Search", icon: <Search />, onClick: () => setDialog("search") },
+    {
+      label: "Explore",
+      icon: isExplore ? <Explore /> : <ExploreOutlined />,
+      isActive: isExplore,
+      onClick: () => navigate("/explore"),
+    },
     {
       label: "Create",
       icon: <AddBoxOutlined />,
@@ -201,7 +210,12 @@ const Layout = () => {
         <Outlet />
       </Box>
 
-      {dialog === "search" && <SearchDialog onClose={closeDialog} />}
+      {dialog === "search" && (
+        <SearchDialog
+          onClose={closeDialog}
+          offset={isDesktop ? SIDEBAR_WIDTH : 0}
+        />
+      )}
       {dialog === "create" && (
         <CreatePostDialog onClose={closeDialog} onCreated={handleCreated} />
       )}

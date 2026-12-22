@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchFeed, fetchUserPosts } from "api";
 import { appendPosts, setPosts, showNotice } from "state";
 
-/** Loads one person's posts, or everybody's when there is no `userId`. */
-const usePosts = (userId) => {
+/**
+ * Loads posts page by page. `fetchPage(before)` has to be a stable function,
+ * because a new one starts the list again.
+ */
+const usePosts = (fetchPage) => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const latestRequest = useRef(0);
   const dispatch = useDispatch();
   const posts = useSelector((state) => state.posts);
@@ -18,20 +21,21 @@ const usePosts = (userId) => {
       const isCurrent = () => request === latestRequest.current;
 
       setIsLoading(true);
+      setHasFailed(false);
       try {
-        const page = userId
-          ? await fetchUserPosts(userId, before)
-          : await fetchFeed(before);
+        const page = await fetchPage(before);
         if (!isCurrent()) return;
         dispatch(before ? appendPosts(page) : setPosts(page));
         setHasMore(page.hasMore);
       } catch (err) {
-        if (isCurrent()) dispatch(showNotice({ message: err.message }));
+        if (!isCurrent()) return;
+        setHasFailed(true);
+        dispatch(showNotice({ message: err.message }));
       } finally {
         if (isCurrent()) setIsLoading(false);
       }
     },
-    [userId, dispatch]
+    [fetchPage, dispatch]
   );
 
   useEffect(() => {
@@ -46,7 +50,9 @@ const usePosts = (userId) => {
 
   const loadMore = () => loadPosts(posts[posts.length - 1]?._id);
 
-  return { posts, isLoading, hasMore, loadMore };
+  const reload = () => loadPosts();
+
+  return { posts, isLoading, hasMore, hasFailed, loadMore, reload };
 };
 
 export default usePosts;

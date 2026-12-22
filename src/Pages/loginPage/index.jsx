@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import Logo from "components/Logo";
-import Form from "./Form";
+import LoginForm from "./LoginForm";
+import SignupForm from "./SignupForm";
 
 const Card = (props) => (
   <Box
     width="100%"
-    maxWidth={350}
+    maxWidth={440}
     border={{ sm: 1 }}
     borderColor={{ sm: "divider" }}
-    px={5}
+    borderRadius={2}
+    px={{ xs: 3, sm: 5 }}
     {...props}
   />
 );
@@ -40,23 +42,11 @@ const LoginPage = () => {
     >
       <Card py={4}>
         <Logo component="h1" size="3.25rem" textAlign="center" mb={2} />
-        {!isLogin && (
-          <Typography
-            color="text.secondary"
-            fontSize={16}
-            fontWeight={600}
-            textAlign="center"
-            mb={2}
-          >
-            Sign up to see photos from your friends.
-          </Typography>
+        {isLogin ? (
+          <LoginForm registeredEmail={registeredEmail} />
+        ) : (
+          <SignupForm onRegistered={handleRegistered} />
         )}
-        <Form
-          key={isLogin ? "login" : "register"}
-          isLogin={isLogin}
-          registeredEmail={registeredEmail}
-          onRegistered={handleRegistered}
-        />
       </Card>
       <Card py={2} textAlign="center">
         <Typography component="span">

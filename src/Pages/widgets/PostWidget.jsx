@@ -1,13 +1,14 @@
 import { useState } from "react";
 import {
   ChatBubbleOutlineOutlined,
-  DeleteOutlined,
   FavoriteBorderOutlined,
   FavoriteOutlined,
+  MoreHoriz,
 } from "@mui/icons-material";
 import { Box, Button, IconButton, InputBase, Typography } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { addComment, deletePost, likePost } from "api";
+import ConfirmDialog from "components/ConfirmDialog";
 import FriendButton from "components/FriendButton";
 import UserRow from "components/UserRow";
 import { assetUrl } from "config";
@@ -30,6 +31,7 @@ const PostWidget = ({ post, showComments = false }) => {
   const [isCommentsOpen, setIsCommentsOpen] = useState(showComments);
   const [comment, setComment] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isImageBroken, setIsImageBroken] = useState(false);
   const dispatch = useDispatch();
   const userId = useSelector((state) => state.user?._id);
@@ -66,7 +68,7 @@ const PostWidget = ({ post, showComments = false }) => {
   };
 
   const handleDelete = () => {
-    if (!window.confirm("Delete this post?")) return;
+    setIsDeleteOpen(false);
     save(async () => {
       await deletePost(postId);
       dispatch(removePost({ postId }));
@@ -83,14 +85,14 @@ const PostWidget = ({ post, showComments = false }) => {
           picturePath={post.userPicturePath}
           ring
         />
-        <FriendButton friendId={post.userId} name={name} />
+        <FriendButton friendId={post.userId} name={name} addOnly />
         {post.userId === userId && (
           <IconButton
             aria-label="Delete post"
             disabled={isSaving}
-            onClick={handleDelete}
+            onClick={() => setIsDeleteOpen(true)}
           >
-            <DeleteOutlined />
+            <MoreHoriz />
           </IconButton>
         )}
       </Box>
@@ -110,7 +112,7 @@ const PostWidget = ({ post, showComments = false }) => {
             objectFit: "cover",
             border: 1,
             borderColor: "divider",
-            borderRadius: { md: 0.5 },
+            borderRadius: 1,
           }}
         />
       )}
@@ -139,7 +141,9 @@ const PostWidget = ({ post, showComments = false }) => {
         </Box>
 
         <Typography fontWeight={600}>
-          {likeCount} {likeCount === 1 ? "like" : "likes"}
+          {likeCount === 0
+            ? "Be the first to like this"
+            : `${likeCount} ${likeCount === 1 ? "like" : "likes"}`}
         </Typography>
         {post.description && (
           <NamedText name={name}>{post.description}</NamedText>
@@ -183,6 +187,16 @@ const PostWidget = ({ post, showComments = false }) => {
           )}
         </Box>
       </Box>
+
+      {isDeleteOpen && (
+        <ConfirmDialog
+          title="Delete post?"
+          text="Are you sure you want to delete this post?"
+          action="Delete"
+          onConfirm={handleDelete}
+          onClose={() => setIsDeleteOpen(false)}
+        />
+      )}
     </Box>
   );
 };
