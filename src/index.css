@@ -1,0 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap");
+
+html,
+body,
+#root,
+.app {
+  min-height: 100%;
+  width: 100%;
+}
