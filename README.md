@@ -1,7 +1,7 @@
 # Socialgram client
 
 The Socialgram website, built with React. It needs the API from the
-`socialgram-server` repository to be running.
+`socialgram-server` folder to be running.
 
 ## Setup
 
