@@ -50,7 +50,7 @@ const usePosts = (fetchPage) => {
 
   const loadMore = () => loadPosts(posts[posts.length - 1]?._id);
 
-  const reload = () => loadPosts();
+  const reload = useCallback(() => loadPosts(), [loadPosts]);
 
   return { posts, isLoading, hasMore, hasFailed, loadMore, reload };
 };

@@ -3,7 +3,7 @@ import reducer, {
   appendPosts,
   initialState,
   removePost,
-  setFriends,
+  setFriendState,
   setLogin,
   setLogout,
 } from "./index";
@@ -19,7 +19,7 @@ test("logging out clears the session but keeps the theme", () => {
 });
 
 test("a late friend update after logout is ignored", () => {
-  expect(reducer(initialState, setFriends({ friends: ["2"] })).user).toBeNull();
+  expect(reducer(initialState, setFriendState({ friends: ["2"], sent: [], received: [] })).user).toBeNull();
 });
 
 test("posts are added, paged without duplicates, and removed", () => {

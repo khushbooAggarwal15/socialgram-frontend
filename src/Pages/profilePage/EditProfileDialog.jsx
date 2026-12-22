@@ -1,8 +1,9 @@
-import { Box, Button, Dialog, DialogTitle } from "@mui/material";
+import { Box } from "@mui/material";
 import { useDispatch } from "react-redux";
 import * as yup from "yup";
 import { updateUser } from "api";
-import ImageDropzone from "components/ImageDropzone";
+import AvatarPicker from "components/AvatarPicker";
+import DialogShell from "components/DialogShell";
 import Form from "Pages/loginPage/Form";
 import { setUser, showNotice } from "state";
 import { nameSchema } from "utils/validation";
@@ -14,7 +15,7 @@ const schema = nameSchema.shape({
 const FIELDS = [
   { name: "firstName", label: "First name", autoComplete: "given-name" },
   { name: "lastName", label: "Last name", autoComplete: "family-name" },
-  { name: "bio", label: "Bio", multiline: true, minRows: 2 },
+  { name: "bio", label: "Bio", multiline: true, minRows: 3 },
 ];
 
 const EditProfileDialog = ({ user, onClose }) => {
@@ -27,11 +28,8 @@ const EditProfileDialog = ({ user, onClose }) => {
   };
 
   return (
-    <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitle textAlign="center" fontSize="1rem" fontWeight={600}>
-        Edit profile
-      </DialogTitle>
-      <Box px={3} pb={2}>
+    <DialogShell title="Edit profile" maxWidth="xs" onClose={onClose}>
+      <Box px={3} pt={1} pb={3}>
         <Form
           fields={FIELDS}
           initialValues={{
@@ -45,20 +43,15 @@ const EditProfileDialog = ({ user, onClose }) => {
           onSubmit={handleSubmit}
         >
           {({ values, setFieldValue }) => (
-            <ImageDropzone
+            <AvatarPicker
               file={values.picture}
+              currentImage={user.picturePath}
               onSelect={(file) => setFieldValue("picture", file)}
-              placeholder={
-                user.picturePath ? "Change profile photo" : "Add profile photo"
-              }
             />
           )}
         </Form>
-        <Button fullWidth color="inherit" onClick={onClose} sx={{ mt: 1 }}>
-          Cancel
-        </Button>
       </Box>
-    </Dialog>
+    </DialogShell>
   );
 };
 

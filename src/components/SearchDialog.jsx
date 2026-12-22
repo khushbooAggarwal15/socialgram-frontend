@@ -130,10 +130,8 @@ const SearchDialog = ({ onClose, offset }) => {
           {people.map((person) => (
             <Box key={person._id} display="flex" alignItems="center" gap={1}>
               <UserRow
-                userId={person._id}
-                name={`${person.firstName} ${person.lastName}`}
+                user={person}
                 subtitle={person.occupation}
-                picturePath={person.picturePath}
                 size={44}
                 onClick={() => handleOpen(person)}
               />

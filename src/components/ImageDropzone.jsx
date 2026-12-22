@@ -1,18 +1,17 @@
-import { AddPhotoAlternateOutlined } from "@mui/icons-material";
+import { CollectionsOutlined } from "@mui/icons-material";
 import { Box, Typography } from "@mui/material";
 import Dropzone from "react-dropzone";
 import { useDispatch } from "react-redux";
-import usePreview from "hooks/usePreview";
 import { showNotice } from "state";
 
-const ACCEPTED_TYPES = {
+export const ACCEPTED_TYPES = {
   "image/jpeg": [".jpg", ".jpeg"],
   "image/png": [".png"],
 };
 
-const ImageDropzone = ({ file, onSelect, placeholder, height = 120, children }) => {
+/** A borderless area to drop a photo on; a click opens the file picker. */
+const ImageDropzone = ({ onSelect, placeholder, height, children }) => {
   const dispatch = useDispatch();
-  const preview = usePreview(file);
 
   return (
     <Dropzone
@@ -23,7 +22,7 @@ const ImageDropzone = ({ file, onSelect, placeholder, height = 120, children }) 
         dispatch(showNotice({ message: "Please choose one JPG or PNG photo." }))
       }
     >
-      {({ getRootProps, getInputProps }) => (
+      {({ getRootProps, getInputProps, isDragActive }) => (
         <Box
           {...getRootProps()}
           display="flex"
@@ -32,26 +31,14 @@ const ImageDropzone = ({ file, onSelect, placeholder, height = 120, children }) 
           justifyContent="center"
           height={height}
           overflow="hidden"
-          borderRadius={1}
-          border={1}
-          borderColor="divider"
-          color="text.secondary"
-          sx={{ cursor: "pointer", bgcolor: "field" }}
+          gap={2}
+          bgcolor={isDragActive ? "action.hover" : undefined}
+          sx={{ cursor: "pointer" }}
         >
           <input {...getInputProps()} />
-          {preview ? (
-            <img
-              src={preview}
-              alt={`Selected: ${file.name}`}
-              style={{ width: "100%", height: "100%", objectFit: "contain" }}
-            />
-          ) : (
-            <>
-              <AddPhotoAlternateOutlined fontSize="large" />
-              <Typography>{placeholder}</Typography>
-              {children}
-            </>
-          )}
+          <CollectionsOutlined sx={{ fontSize: 80, strokeWidth: 0.5 }} />
+          <Typography fontSize={20}>{placeholder}</Typography>
+          {children}
         </Box>
       )}
     </Dropzone>

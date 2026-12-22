@@ -34,10 +34,8 @@ const FriendListWidget = ({ userId, onSelect }) => {
         return (
           <Box key={friend._id} display="flex" alignItems="center" gap={1}>
             <UserRow
-              userId={friend._id}
-              name={name}
+              user={friend}
               subtitle={friend.occupation}
-              picturePath={friend.picturePath}
               onClick={onSelect}
             />
             <FriendButton friendId={friend._id} name={name} />

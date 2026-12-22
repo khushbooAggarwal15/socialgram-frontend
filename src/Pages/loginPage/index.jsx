@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import Logo from "components/Logo";
+import ForgotPasswordForm from "./ForgotPasswordForm";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
 
@@ -17,16 +18,18 @@ const Card = (props) => (
 );
 
 const LoginPage = () => {
-  const [isLogin, setIsLogin] = useState(true);
-  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [view, setView] = useState("login"); // "signup" or "forgot"
+  // What the login form shows after one of the other forms is finished.
+  const [login, setLogin] = useState({ initialEmail: "", message: "" });
+  const isLogin = view === "login";
 
-  const handleRegistered = (email) => {
-    setRegisteredEmail(email);
-    setIsLogin(true);
+  const finish = (message) => (email) => {
+    setLogin({ initialEmail: email, message });
+    setView("login");
   };
   const handleSwitch = () => {
-    setRegisteredEmail("");
-    setIsLogin(!isLogin);
+    setLogin({ initialEmail: "", message: "" });
+    setView(isLogin ? "signup" : "login");
   };
 
   return (
@@ -42,15 +45,25 @@ const LoginPage = () => {
     >
       <Card py={4}>
         <Logo component="h1" size="3.25rem" textAlign="center" mb={2} />
-        {isLogin ? (
-          <LoginForm registeredEmail={registeredEmail} />
-        ) : (
-          <SignupForm onRegistered={handleRegistered} />
+        {isLogin && <LoginForm {...login} onForgot={() => setView("forgot")} />}
+        {view === "signup" && (
+          <SignupForm
+            onRegistered={finish("Account created. You can log in now.")}
+          />
+        )}
+        {view === "forgot" && (
+          <ForgotPasswordForm
+            onReset={finish(
+              "Password changed. Log in with your new password."
+            )}
+          />
         )}
       </Card>
       <Card py={2} textAlign="center">
         <Typography component="span">
-          {isLogin ? "Don't have an account?" : "Have an account?"}
+          {isLogin && "Don't have an account?"}
+          {view === "signup" && "Have an account?"}
+          {view === "forgot" && "Remember your password?"}
         </Typography>
         <Button size="small" onClick={handleSwitch}>
           {isLogin ? "Sign up" : "Log in"}

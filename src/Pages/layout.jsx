@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AddBoxOutlined,
   DarkModeOutlined,
@@ -8,9 +8,15 @@ import {
   HomeOutlined,
   LightModeOutlined,
   LogoutOutlined,
+  PersonAdd,
+  PersonAddOutlined,
   Search,
+  Send,
+  SendOutlined,
+  VerifiedOutlined,
 } from "@mui/icons-material";
 import {
+  Badge,
   Box,
   ButtonBase,
   IconButton,
@@ -20,11 +26,19 @@ import {
 } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { connectRealtime, listen } from "api/realtime";
+import ConfirmDialog from "components/ConfirmDialog";
 import CreatePostDialog from "components/CreatePostDialog";
 import Logo from "components/Logo";
 import SearchDialog from "components/SearchDialog";
+import StoryViewer from "components/StoryViewer";
 import UserImage from "components/UserImage";
 import { setLogout, setMode } from "state";
+import {
+  refreshConversations,
+  refreshFriends,
+  refreshStories,
+} from "state/refresh";
 
 // In px: plain numbers would be treated as spacing units in margins.
 const SIDEBAR_WIDTH = { md: "72px", lg: "244px" };
@@ -54,7 +68,7 @@ const NavItem = ({ icon, label, isActive, showLabel, onClick }) => (
 
 /** Navigation around every signed-in page: a side bar, or two bars on phones. */
 const Layout = () => {
-  const [dialog, setDialog] = useState(null); // "search" or "create"
+  const [dialog, setDialog] = useState(null); // "search", "post", "story" or "logout"
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -62,6 +76,40 @@ const Layout = () => {
   const isDesktop = useMediaQuery(breakpoints.up("md"));
   const isWide = useMediaQuery(breakpoints.up("lg"));
   const user = useSelector((state) => state.user);
+  const token = useSelector((state) => state.token);
+  const friendCount = useSelector((state) => state.user?.friends?.length);
+  const unreadCount = useSelector((state) =>
+    state.conversations.reduce((sum, item) => sum + item.unreadCount, 0)
+  );
+
+  const requestCount = useSelector((state) => state.receivedRequests.length);
+
+  // Live updates, for as long as somebody is signed in.
+  useEffect(() => {
+    if (!token) return undefined;
+    const undo = [
+      listen("connect", refreshConversations),
+      listen("connect", refreshFriends),
+      listen("friends", refreshFriends),
+      listen("message", refreshConversations),
+      listen("read", refreshConversations),
+    ];
+    const disconnect = connectRealtime(token);
+    return () => {
+      undo.forEach((stop) => stop());
+      disconnect();
+    };
+  }, [token]);
+
+  // Also without a live connection.
+  useEffect(() => {
+    refreshFriends();
+  }, []);
+
+  // A new friend may have stories. Look again when moving between pages, too.
+  useEffect(() => {
+    refreshStories();
+  }, [friendCount, pathname]);
 
   if (!user) return null;
 
@@ -69,6 +117,7 @@ const Layout = () => {
   const isHome = pathname === "/home";
   const isExplore = pathname === "/explore";
   const isProfile = pathname === profilePath;
+  const isMessages = pathname.startsWith("/messages");
   const closeDialog = () => setDialog(null);
 
   const handleCreated = () => {
@@ -77,6 +126,26 @@ const Layout = () => {
     if (!isHome && !isProfile) navigate("/home");
   };
 
+  const messagesItem = {
+    label: "Messages",
+    icon: (
+      <Badge badgeContent={unreadCount} color="error" max={9}>
+        {isMessages ? <Send /> : <SendOutlined />}
+      </Badge>
+    ),
+    isActive: isMessages,
+    onClick: () => navigate("/messages"),
+  };
+  const requestsItem = {
+    label: "Requests",
+    icon: (
+      <Badge badgeContent={requestCount} color="error" max={9}>
+        {pathname === "/requests" ? <PersonAdd /> : <PersonAddOutlined />}
+      </Badge>
+    ),
+    isActive: pathname === "/requests",
+    onClick: () => navigate("/requests"),
+  };
   const mainItems = [
     {
       label: "Home",
@@ -91,10 +160,12 @@ const Layout = () => {
       isActive: isExplore,
       onClick: () => navigate("/explore"),
     },
+    // On phones these are in the top bar.
+    ...(isDesktop ? [messagesItem, requestsItem] : []),
     {
       label: "Create",
       icon: <AddBoxOutlined />,
-      onClick: () => setDialog("create"),
+      onClick: () => setDialog("post"),
     },
     {
       label: "Profile",
@@ -104,6 +175,13 @@ const Layout = () => {
     },
   ];
   const settingItems = [
+    ...(isDesktop ? [] : [messagesItem, requestsItem]),
+    {
+      label: "Premium",
+      icon: <VerifiedOutlined />,
+      isActive: pathname === "/premium",
+      onClick: () => navigate("/premium"),
+    },
     {
       label: palette.mode === "dark" ? "Light mode" : "Dark mode",
       icon:
@@ -113,7 +191,7 @@ const Layout = () => {
     {
       label: "Log out",
       icon: <LogoutOutlined />,
-      onClick: () => dispatch(setLogout()),
+      onClick: () => setDialog("logout"),
     },
   ];
   const renderItem = (item) => (
@@ -207,7 +285,7 @@ const Layout = () => {
           px: { md: 3 },
         }}
       >
-        <Outlet />
+        <Outlet context={{ openCreate: setDialog }} />
       </Box>
 
       {dialog === "search" && (
@@ -216,9 +294,23 @@ const Layout = () => {
           offset={isDesktop ? SIDEBAR_WIDTH : 0}
         />
       )}
-      {dialog === "create" && (
-        <CreatePostDialog onClose={closeDialog} onCreated={handleCreated} />
+      {(dialog === "post" || dialog === "story") && (
+        <CreatePostDialog
+          initialType={dialog}
+          onClose={closeDialog}
+          onPosted={handleCreated}
+        />
       )}
+      {dialog === "logout" && (
+        <ConfirmDialog
+          title="Log out?"
+          text="You can log back in at any time."
+          action="Log out"
+          onConfirm={() => dispatch(setLogout())}
+          onClose={closeDialog}
+        />
+      )}
+      <StoryViewer />
     </>
   );
 };

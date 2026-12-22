@@ -6,6 +6,11 @@ export const initialState = {
   token: null,
   posts: [],
   recentSearches: [], // people opened from search, latest first
+  sentRequests: [], // ids of people who have not answered yet
+  receivedRequests: [], // people waiting for an answer
+  stories: [], // [{ user, stories }], one entry per person
+  openStoryUserId: null, // whose stories are on screen
+  conversations: [], // [{ user, lastMessage, unreadCount }], latest first
   notice: null, // { message, severity } shown by <Notice />
 };
 
@@ -33,6 +38,37 @@ const authSlice = createSlice({
       state.token = null;
       state.recentSearches = [];
       state.posts = [];
+      state.sentRequests = [];
+      state.receivedRequests = [];
+      state.stories = [];
+      state.openStoryUserId = null;
+      state.conversations = [];
+    },
+    setStories: (state, action) => {
+      state.stories = action.payload.stories;
+    },
+    markStorySeen: (state, action) => {
+      for (const group of state.stories) {
+        const story = group.stories.find(
+          ({ _id }) => _id === action.payload.storyId
+        );
+        if (story) story.isSeen = true;
+      }
+    },
+    openStories: (state, action) => {
+      state.openStoryUserId = action.payload.userId;
+    },
+    closeStories: (state) => {
+      state.openStoryUserId = null;
+    },
+    setConversations: (state, action) => {
+      state.conversations = action.payload.conversations;
+    },
+    setPremium: (state, action) => {
+      if (!state.user) return;
+      const { isPremium, premiumUntil } = action.payload;
+      state.user.isPremium = isPremium;
+      state.user.premiumUntil = premiumUntil;
     },
     setUser: (state, action) => {
       if (!state.user) return;
@@ -46,8 +82,12 @@ const authSlice = createSlice({
         post.userPicturePath = user.picturePath;
       });
     },
-    setFriends: (state, action) => {
-      if (state.user) state.user.friends = action.payload.friends;
+    setFriendState: (state, action) => {
+      if (!state.user) return;
+      const { friends, sent, received } = action.payload;
+      state.user.friends = friends;
+      state.sentRequests = sent;
+      state.receivedRequests = received;
     },
     setPosts: (state, action) => {
       state.posts = action.payload.posts;
@@ -103,13 +143,19 @@ export const {
   setLogin,
   setLogout,
   setUser,
-  setFriends,
+  setFriendState,
   setPosts,
   appendPosts,
   addPost,
   setPost,
   removePost,
   addRecentSearch,
+  setStories,
+  markStorySeen,
+  openStories,
+  closeStories,
+  setConversations,
+  setPremium,
   removeRecentSearch,
   clearRecentSearches,
   showNotice,

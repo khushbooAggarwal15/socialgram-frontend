@@ -1,12 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Box, Typography, useMediaQuery } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
+import { useOutletContext } from "react-router-dom";
 import { fetchFeed, fetchUser } from "api";
 import UserRow from "components/UserRow";
 import usePosts from "hooks/usePosts";
 import FriendListWidget from "Pages/widgets/FriendListWidget";
 import LoadMore from "Pages/widgets/LoadMore";
 import PostWidget from "Pages/widgets/PostWidget";
+import StoryBar from "Pages/widgets/StoryBar";
 import SuggestionsWidget from "Pages/widgets/SuggestionsWidget";
 import { APP_NAME } from "config";
 import { setUser, showNotice } from "state";
@@ -14,11 +16,21 @@ import { setUser, showNotice } from "state";
 const HomePage = () => {
   const isWide = useMediaQuery((theme) => theme.breakpoints.up("lg"));
   const dispatch = useDispatch();
+  const { openCreate } = useOutletContext();
   const user = useSelector((state) => state.user);
   const userId = user?._id;
   const { posts, isLoading, hasMore, hasFailed, loadMore, reload } =
     usePosts(fetchFeed);
   const isEmpty = !isLoading && !hasFailed && posts.length === 0;
+
+  // The first friend brings posts to an empty feed.
+  const friendCount = user?.friends?.length;
+  const lastFriendCount = useRef(friendCount);
+  useEffect(() => {
+    if (lastFriendCount.current === friendCount) return;
+    lastFriendCount.current = friendCount;
+    if (isEmpty) reload();
+  }, [friendCount, isEmpty, reload]);
 
   // The saved copy may be out of date, for example if someone added you.
   useEffect(() => {
@@ -33,6 +45,7 @@ const HomePage = () => {
   return (
     <Box display="flex" justifyContent="center" gap={8}>
       <Box width="100%" maxWidth={470}>
+        <StoryBar onCreate={() => openCreate("story")} />
         {posts.map((post) => (
           <PostWidget key={post._id} post={post} />
         ))}
@@ -44,7 +57,7 @@ const HomePage = () => {
             <Typography color="text.secondary" mb={4}>
               Add friends to see their photos here, or share your first post.
             </Typography>
-            <SuggestionsWidget onChange={reload} />
+            <SuggestionsWidget />
           </Box>
         )}
         <LoadMore
@@ -58,10 +71,8 @@ const HomePage = () => {
       {isWide && (
         <Box component="aside" width={320} flexShrink={0}>
           <UserRow
-            userId={userId}
-            name={`${user.firstName} ${user.lastName}`}
+            user={user}
             subtitle={user.occupation}
-            picturePath={user.picturePath}
             size={44}
           />
           <Typography fontWeight={600} color="text.secondary" mt={3} mb={1.5}>

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  ChatBubbleOutlineOutlined,
   FavoriteBorderOutlined,
   FavoriteOutlined,
   MoreHoriz,
@@ -8,23 +7,18 @@ import {
 import { Box, Button, IconButton, InputBase, Typography } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { addComment, deletePost, likePost } from "api";
+import CommentIcon from "components/CommentIcon";
 import ConfirmDialog from "components/ConfirmDialog";
 import FriendButton from "components/FriendButton";
+import UserImage from "components/UserImage";
 import UserRow from "components/UserRow";
 import { assetUrl } from "config";
 import { removePost, setPost, showNotice } from "state";
 import { LIKE_COLOR } from "theme";
 import { timeAgo } from "utils/timeAgo";
+import Comment from "./Comment";
 
 const MAX_COMMENT_LENGTH = 500;
-
-/** "Name text", as used for captions and comments. */
-const NamedText = ({ name, children }) => (
-  <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-    {name && <strong>{name} </strong>}
-    {children}
-  </Typography>
-);
 
 const PostWidget = ({ post, showComments = false }) => {
   const { _id: postId, likes = {}, comments = [] } = post;
@@ -35,6 +29,7 @@ const PostWidget = ({ post, showComments = false }) => {
   const [isImageBroken, setIsImageBroken] = useState(false);
   const dispatch = useDispatch();
   const userId = useSelector((state) => state.user?._id);
+  const ownPicture = useSelector((state) => state.user?.picturePath);
   const isLiked = Boolean(likes[userId]);
   const likeCount = Object.keys(likes).length;
   const name = `${post.firstName} ${post.lastName}`;
@@ -76,14 +71,18 @@ const PostWidget = ({ post, showComments = false }) => {
   };
 
   return (
-    <Box component="article" borderBottom={1} borderColor="divider" pb={1}>
+    <Box component="article" borderBottom={1} borderColor="divider" pb={2.5} mb={1}>
       <Box display="flex" alignItems="center" gap={1} px={{ xs: 1.5, md: 0.5 }} py={1.5}>
         <UserRow
-          userId={post.userId}
-          name={name}
+          user={{
+            _id: post.userId,
+            firstName: post.firstName,
+            lastName: post.lastName,
+            picturePath: post.userPicturePath,
+            isPremium: post.isPremium,
+          }}
           subtitle={subtitle}
-          picturePath={post.userPicturePath}
-          ring
+          hasStory
         />
         <FriendButton friendId={post.userId} name={name} addOnly />
         {post.userId === userId && (
@@ -117,8 +116,8 @@ const PostWidget = ({ post, showComments = false }) => {
         />
       )}
 
-      <Box px={{ xs: 1.5, md: 0.5 }}>
-        <Box ml={-1}>
+      <Box px={{ xs: 1.5, md: 0.5 }} pt={0.5}>
+        <Box display="flex" ml={-1}>
           <IconButton
             aria-label={isLiked ? "Unlike" : "Like"}
             color="inherit"
@@ -133,58 +132,105 @@ const PostWidget = ({ post, showComments = false }) => {
           </IconButton>
           <IconButton
             aria-label="Comments"
+            aria-expanded={isCommentsOpen}
             color="inherit"
             onClick={() => setIsCommentsOpen(!isCommentsOpen)}
           >
-            <ChatBubbleOutlineOutlined />
+            <CommentIcon sx={{ fontSize: 23 }} />
           </IconButton>
         </Box>
 
-        <Typography fontWeight={600}>
+        <Typography fontWeight={600} mt={0.25}>
           {likeCount === 0
             ? "Be the first to like this"
             : `${likeCount} ${likeCount === 1 ? "like" : "likes"}`}
         </Typography>
         {post.description && (
-          <NamedText name={name}>{post.description}</NamedText>
+          <Typography
+            mt={0.75}
+            sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          >
+            <strong>{name}</strong> {post.description}
+          </Typography>
         )}
 
-        {comments.length > 0 && !isCommentsOpen && (
+        {comments.length > 0 && (
           <Button
             color="inherit"
             size="small"
-            onClick={() => setIsCommentsOpen(true)}
-            sx={{ p: 0, color: "text.secondary", fontWeight: 400 }}
+            onClick={() => setIsCommentsOpen(!isCommentsOpen)}
+            sx={{
+              mt: 0.75,
+              p: 0,
+              fontSize: 14,
+              fontWeight: 400,
+              color: "text.secondary",
+              "&:hover": { bgcolor: "transparent", color: "text.primary" },
+            }}
           >
-            {comments.length === 1
-              ? "View 1 comment"
-              : `View all ${comments.length} comments`}
+            {isCommentsOpen && "Hide comments"}
+            {!isCommentsOpen &&
+              (comments.length === 1
+                ? "View 1 comment"
+                : `View all ${comments.length} comments`)}
           </Button>
         )}
-        {isCommentsOpen &&
-          comments.map((item, index) => (
-            // Older comments are plain strings.
-            <NamedText key={index} name={item.name}>
-              {item.text ?? item}
-            </NamedText>
-          ))}
+        {isCommentsOpen && comments.length > 0 && (
+          <Box
+            component="ul"
+            display="flex"
+            flexDirection="column"
+            gap={2}
+            maxHeight={320}
+            overflow="auto"
+            p={0}
+            mt={1.5}
+            mb={0}
+            sx={{ listStyle: "none" }}
+          >
+            {comments.map((item, index) => (
+              <Comment key={index} comment={item} />
+            ))}
+          </Box>
+        )}
 
-        <Box component="form" display="flex" onSubmit={handleComment}>
-          <InputBase
-            fullWidth
-            placeholder="Add a comment..."
-            inputProps={{
-              maxLength: MAX_COMMENT_LENGTH,
-              "aria-label": "Add a comment",
-            }}
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-          />
-          {comment.trim() && (
-            <Button type="submit" disabled={isSaving}>
-              Post
-            </Button>
-          )}
+        <Box
+          component="form"
+          display="flex"
+          alignItems="center"
+          gap={1.5}
+          mt={2}
+          onSubmit={handleComment}
+        >
+          <UserImage image={ownPicture} size={32} />
+          <Box
+            display="flex"
+            alignItems="center"
+            flexGrow={1}
+            minHeight={40}
+            border={1}
+            borderColor="divider"
+            borderRadius="20px"
+            pl={2}
+            pr={0.5}
+            sx={{ "&:focus-within": { borderColor: "text.secondary" } }}
+          >
+            <InputBase
+              fullWidth
+              placeholder="Add a comment..."
+              inputProps={{
+                maxLength: MAX_COMMENT_LENGTH,
+                "aria-label": "Add a comment",
+              }}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+            />
+            {comment.trim() && (
+              <Button type="submit" size="small" disabled={isSaving}>
+                Post
+              </Button>
+            )}
+          </Box>
         </Box>
       </Box>
 

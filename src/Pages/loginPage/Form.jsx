@@ -3,6 +3,17 @@ import { Box, Button, TextField } from "@mui/material";
 import { Formik } from "formik";
 import FormMessage from "components/FormMessage";
 
+// The label sits inside the box, so it never cuts through the border.
+const FIELD_STYLES = {
+  bgcolor: "field",
+  border: 1,
+  borderColor: "divider",
+  borderRadius: 1,
+  "&:hover, &.Mui-focused, &.Mui-disabled": { bgcolor: "field" },
+  "&.Mui-focused": { borderColor: "text.secondary" },
+  "&.Mui-error": { borderColor: "error.main" },
+};
+
 /**
  * The form used by log in and by every sign-up step. Errors thrown by onSubmit
  * are shown under the button. "children" may be a function of Formik's props.
@@ -54,7 +65,8 @@ const Form = ({
                 onChange={formik.handleChange}
                 error={Boolean(message)}
                 helperText={message}
-                InputProps={{ sx: { bgcolor: "field" } }}
+                variant="filled"
+                InputProps={{ disableUnderline: true, sx: FIELD_STYLES }}
               />
             );
           })}

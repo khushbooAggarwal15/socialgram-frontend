@@ -12,8 +12,8 @@ const describe = ({ mutualCount, occupation }) => {
   return occupation || "Suggested for you";
 };
 
-/** People the signed-in user may know. Added people stay listed until reload. */
-const SuggestionsWidget = ({ onChange }) => {
+/** People the signed-in user may know. People who were asked stay listed until reload. */
+const SuggestionsWidget = () => {
   const [users, setUsers] = useState([]);
   const dispatch = useDispatch();
 
@@ -40,13 +40,8 @@ const SuggestionsWidget = ({ onChange }) => {
         const name = `${user.firstName} ${user.lastName}`;
         return (
           <Box key={user._id} display="flex" alignItems="center" gap={1}>
-            <UserRow
-              userId={user._id}
-              name={name}
-              subtitle={describe(user)}
-              picturePath={user.picturePath}
-            />
-            <FriendButton friendId={user._id} name={name} onChange={onChange} />
+            <UserRow user={user} subtitle={describe(user)} />
+            <FriendButton friendId={user._id} name={name} />
           </Box>
         );
       })}

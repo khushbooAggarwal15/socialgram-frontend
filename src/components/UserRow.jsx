@@ -1,32 +1,51 @@
 import { Box, Typography } from "@mui/material";
 import { Link } from "react-router-dom";
+import StoryAvatar from "./StoryAvatar";
 import UserImage from "./UserImage";
+import UserName from "./UserName";
 
-/** Picture, name and an optional second line. The whole row opens the profile. */
-const UserRow = ({ userId, name, subtitle, picturePath, size, ring, onClick }) => (
-  <Box
-    component={Link}
-    to={`/profile/${userId}`}
-    onClick={onClick}
-    display="flex"
-    alignItems="center"
-    gap="0.75rem"
-    minWidth={0}
-    flexGrow={1}
-    sx={{ color: "inherit", textDecoration: "none" }}
-  >
-    <UserImage image={picturePath} size={size} ring={ring} />
-    <Box minWidth={0}>
-      <Typography noWrap fontWeight={600}>
-        {name}
-      </Typography>
-      {subtitle && (
-        <Typography noWrap variant="body2" color="text.secondary">
-          {subtitle}
-        </Typography>
-      )}
+/**
+ * Picture, name and an optional second line, linking to the profile.
+ * With `hasStory` the picture opens the person's story instead.
+ */
+const UserRow = ({ user, subtitle, size, hasStory, onClick }) => {
+  const picture = hasStory ? (
+    <StoryAvatar
+      userId={user._id}
+      name={`${user.firstName} ${user.lastName}`}
+      image={user.picturePath}
+      size={size}
+    />
+  ) : (
+    <UserImage image={user.picturePath} size={size} />
+  );
+
+  return (
+    <Box display="flex" alignItems="center" gap={1.5} minWidth={0} flexGrow={1}>
+      {hasStory && picture}
+      <Box
+        component={Link}
+        to={`/profile/${user._id}`}
+        onClick={onClick}
+        display="flex"
+        alignItems="center"
+        gap={1.5}
+        minWidth={0}
+        flexGrow={1}
+        sx={{ color: "inherit", textDecoration: "none" }}
+      >
+        {!hasStory && picture}
+        <Box minWidth={0}>
+          <UserName user={user} />
+          {subtitle && (
+            <Typography noWrap variant="body2" color="text.secondary">
+              {subtitle}
+            </Typography>
+          )}
+        </Box>
+      </Box>
     </Box>
-  </Box>
-);
+  );
+};
 
 export default UserRow;

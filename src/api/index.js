@@ -60,6 +60,14 @@ export const register = (fields, verificationToken) =>
     body: toFormData(fields),
     headers: { "X-Verification-Token": verificationToken },
   });
+export const forgotPassword = (email) =>
+  request("/auth/forgot-password", { method: "POST", body: { email } });
+export const resetPassword = (fields, verificationToken) =>
+  request("/auth/reset-password", {
+    method: "POST",
+    body: fields,
+    headers: { "X-Verification-Token": verificationToken },
+  });
 export const login = (credentials) =>
   request("/auth/login", { method: "POST", body: credentials });
 
@@ -70,8 +78,16 @@ export const searchUsers = (text) =>
 export const fetchSuggestions = () => request("/users/suggestions");
 export const updateUser = (userId, fields) =>
   request(`/users/${userId}`, { method: "PATCH", body: toFormData(fields) });
-export const toggleFriend = (userId, friendId) =>
-  request(`/users/${userId}/${friendId}`, { method: "PATCH" });
+// These all return the caller's { friends, sent, received }.
+export const fetchFriendState = () => request("/users/requests");
+export const sendFriendRequest = (userId) =>
+  request(`/users/${userId}/request`, { method: "POST" });
+export const removeFriendRequest = (userId) =>
+  request(`/users/${userId}/request`, { method: "DELETE" });
+export const acceptFriendRequest = (userId) =>
+  request(`/users/${userId}/accept`, { method: "POST" });
+export const removeFriend = (userId) =>
+  request(`/users/${userId}/friend`, { method: "DELETE" });
 
 export const fetchFeed = (before) => request(`/posts${pageQuery(before)}`);
 export const fetchExplore = (before) =>
@@ -86,3 +102,26 @@ export const addComment = (postId, text) =>
   request(`/posts/${postId}/comments`, { method: "POST", body: { text } });
 export const deletePost = (postId) =>
   request(`/posts/${postId}`, { method: "DELETE" });
+
+export const fetchStories = () => request("/stories");
+export const createStory = (picture) =>
+  request("/stories", { method: "POST", body: toFormData({ picture }) });
+export const viewStory = (storyId) =>
+  request(`/stories/${storyId}/view`, { method: "POST" });
+export const fetchStoryViewers = (storyId) =>
+  request(`/stories/${storyId}/viewers`);
+export const deleteStory = (storyId) =>
+  request(`/stories/${storyId}`, { method: "DELETE" });
+
+export const fetchConversations = () => request("/messages");
+export const fetchMessages = (userId, before) =>
+  request(`/messages/${userId}${pageQuery(before)}`);
+export const sendMessage = (userId, text) =>
+  request(`/messages/${userId}`, { method: "POST", body: { text } });
+export const markRead = (userId) =>
+  request(`/messages/${userId}/read`, { method: "POST" });
+
+export const fetchPlan = () => request("/premium");
+export const createOrder = () => request("/premium/order", { method: "POST" });
+export const confirmPayment = (result) =>
+  request("/premium/confirm", { method: "POST", body: result });
