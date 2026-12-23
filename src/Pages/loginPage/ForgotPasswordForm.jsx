@@ -19,6 +19,7 @@ const ForgotPasswordForm = ({ onReset }) => {
   const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
   const [resendIn, setResendIn] = useState(0);
+  const [requestId, setRequestId] = useState("");
   const [verificationToken, setVerificationToken] = useState("");
   const [restartReason, setRestartReason] = useState("");
 
@@ -49,6 +50,7 @@ const ForgotPasswordForm = ({ onReset }) => {
           const data = await api.forgotPassword(values.email);
           setEmail(values.email);
           setResendIn(data.resendIn);
+          setRequestId(data.requestId);
           setStep("code");
         },
         children: restartReason && <FormMessage>{restartReason}</FormMessage>,
@@ -63,7 +65,7 @@ const ForgotPasswordForm = ({ onReset }) => {
         initialValues: { code: "" },
         validationSchema: codeSchema,
         onSubmit: async ({ code }) => {
-          const data = await api.verifyCode(email, code);
+          const data = await api.verifyCode(requestId, email, code);
           setVerificationToken(data.verificationToken);
           setStep("password");
         },
@@ -71,7 +73,11 @@ const ForgotPasswordForm = ({ onReset }) => {
       footer: (
         <ResendButton
           initialWait={resendIn}
-          onResend={async () => (await api.forgotPassword(email)).resendIn}
+          onResend={async () => {
+            const data = await api.forgotPassword(email);
+            setRequestId(data.requestId);
+            return data.resendIn;
+          }}
         />
       ),
     },

@@ -48,7 +48,7 @@ const signUp = async () => {
 };
 
 beforeEach(() => {
-  api.sendCode.mockResolvedValue({ resendIn: 60 });
+  api.sendCode.mockResolvedValue({ requestId: "request", resendIn: 60 });
   api.verifyCode
     .mockRejectedValueOnce(new Error("That code is not correct"))
     .mockResolvedValueOnce({ verificationToken: "token" });
@@ -59,6 +59,11 @@ test("sign up verifies the email, creates the account and logs in", async () => 
   api.login.mockResolvedValue({ token: "session", user: { _id: "1" } });
   await signUp();
   await waitFor(() => expect(store.getState().token).toBe("session"));
+  expect(api.verifyCode).toHaveBeenLastCalledWith(
+    "request",
+    "ann@example.com",
+    "111111"
+  );
   expect(api.register).toHaveBeenCalledWith(
     {
       firstName: "Ann",

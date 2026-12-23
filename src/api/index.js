@@ -52,8 +52,12 @@ const pageQuery = (before) => (before ? `?before=${before}` : "");
 
 export const sendCode = (email) =>
   request("/auth/send-code", { method: "POST", body: { email } });
-export const verifyCode = (email, code) =>
-  request("/auth/verify-code", { method: "POST", body: { email, code } });
+// "requestId" is what sendCode or forgotPassword answered.
+export const verifyCode = (requestId, email, code) =>
+  request("/auth/verify-code", {
+    method: "POST",
+    body: { requestId, email, code },
+  });
 export const register = (fields, verificationToken) =>
   request("/auth/register", {
     method: "POST",
@@ -98,6 +102,8 @@ export const createPost = (fields) =>
   request("/posts", { method: "POST", body: toFormData(fields) });
 export const likePost = (postId) =>
   request(`/posts/${postId}/like`, { method: "PATCH" });
+export const fetchComments = (postId, before) =>
+  request(`/posts/${postId}/comments${pageQuery(before)}`);
 export const addComment = (postId, text) =>
   request(`/posts/${postId}/comments`, { method: "POST", body: { text } });
 export const deletePost = (postId) =>

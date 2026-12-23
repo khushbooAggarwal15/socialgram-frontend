@@ -10,7 +10,7 @@ import { Box, Button, Dialog, IconButton, Typography } from "@mui/material";
 import { keyframes } from "@mui/system";
 import { useDispatch, useSelector } from "react-redux";
 import { deleteStory, fetchStoryViewers, viewStory } from "api";
-import { assetUrl } from "config";
+import { serverUrl } from "config";
 import { closeStories, markStorySeen, openStories, showNotice } from "state";
 import { refreshStories } from "state/refresh";
 import { timeAgo } from "utils/timeAgo";
@@ -50,7 +50,7 @@ const Stories = ({ group, isOwn, onNext, onPrevious, onClose }) => {
 
   // The list gets shorter when a story is deleted.
   const position = Math.min(index, stories.length - 1);
-  const { _id: storyId, picturePath, createdAt, isSeen, viewCount } =
+  const { _id: storyId, pictureUrl, createdAt, isSeen, viewCount } =
     stories[position];
   const isPaused =
     isHeld || isDeleting || viewers !== null || loadedId !== storyId;
@@ -98,10 +98,14 @@ const Stories = ({ group, isOwn, onNext, onPrevious, onClose }) => {
       <Box
         component="img"
         key={storyId}
-        src={assetUrl(picturePath)}
+        src={serverUrl(pictureUrl)}
         alt={`Story of ${user.firstName}`}
         onLoad={() => setLoadedId(storyId)}
-        onError={() => setLoadedId(storyId)}
+        onError={() => {
+          setLoadedId(storyId);
+          // The link stops working after a while, so ask for a new one.
+          refreshStories();
+        }}
         onPointerDown={() => setIsHeld(true)}
         onPointerUp={() => setIsHeld(false)}
         onPointerLeave={() => setIsHeld(false)}

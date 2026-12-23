@@ -13,6 +13,7 @@ import FriendButton from "components/FriendButton";
 import UserImage from "components/UserImage";
 import UserRow from "components/UserRow";
 import { assetUrl } from "config";
+import useComments from "hooks/useComments";
 import { removePost, setPost, showNotice } from "state";
 import { LIKE_COLOR } from "theme";
 import { timeAgo } from "utils/timeAgo";
@@ -21,12 +22,16 @@ import Comment from "./Comment";
 const MAX_COMMENT_LENGTH = 500;
 
 const PostWidget = ({ post, showComments = false }) => {
-  const { _id: postId, likes = {}, comments = [] } = post;
+  const { _id: postId, likes = {}, commentCount = 0 } = post;
   const [isCommentsOpen, setIsCommentsOpen] = useState(showComments);
   const [comment, setComment] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isImageBroken, setIsImageBroken] = useState(false);
+  const { comments, hasMore, isLoading, loadOlder, merge } = useComments(
+    postId,
+    isCommentsOpen
+  );
   const dispatch = useDispatch();
   const userId = useSelector((state) => state.user?._id);
   const ownPicture = useSelector((state) => state.user?.picturePath);
@@ -56,7 +61,9 @@ const PostWidget = ({ post, showComments = false }) => {
   const handleComment = (event) => {
     event.preventDefault();
     save(async () => {
-      dispatch(setPost({ post: await addComment(postId, comment) }));
+      const saved = await addComment(postId, comment);
+      merge([saved.comment]);
+      dispatch(setPost({ post: { ...post, commentCount: saved.commentCount } }));
       setComment("");
       setIsCommentsOpen(true);
     });
@@ -154,7 +161,7 @@ const PostWidget = ({ post, showComments = false }) => {
           </Typography>
         )}
 
-        {comments.length > 0 && (
+        {commentCount > 0 && (
           <Button
             color="inherit"
             size="small"
@@ -170,9 +177,14 @@ const PostWidget = ({ post, showComments = false }) => {
           >
             {isCommentsOpen && "Hide comments"}
             {!isCommentsOpen &&
-              (comments.length === 1
+              (commentCount === 1
                 ? "View 1 comment"
-                : `View all ${comments.length} comments`)}
+                : `View all ${commentCount} comments`)}
+          </Button>
+        )}
+        {isCommentsOpen && hasMore && (
+          <Button size="small" disabled={isLoading} onClick={loadOlder} sx={{ mt: 1 }}>
+            Load older comments
           </Button>
         )}
         {isCommentsOpen && comments.length > 0 && (
@@ -188,8 +200,8 @@ const PostWidget = ({ post, showComments = false }) => {
             mb={0}
             sx={{ listStyle: "none" }}
           >
-            {comments.map((item, index) => (
-              <Comment key={index} comment={item} />
+            {comments.map((item) => (
+              <Comment key={item._id} comment={item} />
             ))}
           </Box>
         )}

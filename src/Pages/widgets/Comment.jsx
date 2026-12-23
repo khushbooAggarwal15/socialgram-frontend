@@ -8,16 +8,16 @@ const TEXT_STYLES = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
 
 /** One comment: who wrote it, the text, and how long ago. */
 const Comment = ({ comment }) => {
-  // Older comments are plain strings.
-  if (typeof comment === "string") {
+  const { userId, name, text, createdAt, picturePath, isPremium } = comment;
+  // Very old comments have no author.
+  if (!userId) {
     return (
       <Typography component="li" sx={TEXT_STYLES}>
-        {comment}
+        {text}
       </Typography>
     );
   }
 
-  const { userId, name, text, createdAt, picturePath, isPremium } = comment;
   const profile = `/profile/${userId}`;
   return (
     <Box component="li" display="flex" gap={1.5}>

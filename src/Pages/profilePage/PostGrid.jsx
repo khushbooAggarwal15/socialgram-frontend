@@ -62,7 +62,7 @@ const Tile = ({ post, onClick }) => {
         <Favorite fontSize="small" />
         <strong>{Object.keys(post.likes ?? {}).length}</strong>
         <ChatBubble fontSize="small" />
-        <strong>{post.comments?.length ?? 0}</strong>
+        <strong>{post.commentCount ?? 0}</strong>
       </Box>
     </ButtonBase>
   );

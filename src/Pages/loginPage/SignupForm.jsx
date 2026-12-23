@@ -33,6 +33,7 @@ const SignupForm = ({ onRegistered }) => {
   const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
   const [resendIn, setResendIn] = useState(0);
+  const [requestId, setRequestId] = useState("");
   const [verificationToken, setVerificationToken] = useState("");
   const [passwords, setPasswords] = useState({
     password: "",
@@ -46,11 +47,12 @@ const SignupForm = ({ onRegistered }) => {
     const data = await api.sendCode(values.email);
     setEmail(values.email);
     setResendIn(data.resendIn);
+    setRequestId(data.requestId);
     setStep("code");
   };
 
   const handleCode = async ({ code }) => {
-    const data = await api.verifyCode(email, code);
+    const data = await api.verifyCode(requestId, email, code);
     setVerificationToken(data.verificationToken);
     setStep("password");
   };
@@ -109,7 +111,11 @@ const SignupForm = ({ onRegistered }) => {
       footer: (
         <ResendButton
           initialWait={resendIn}
-          onResend={async () => (await api.sendCode(email)).resendIn}
+          onResend={async () => {
+            const data = await api.sendCode(email);
+            setRequestId(data.requestId);
+            return data.resendIn;
+          }}
         />
       ),
     },
