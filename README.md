@@ -1,7 +1,7 @@
 # Socialgram client
 
-The Socialgram website, built with React. It needs the API from the
-`socialgram-server` folder to be running.
+The Socialgram website, built with React. It needs the API from
+[Socialgram-backend](https://github.com/khushbooAggarwal15/Socialgram-backend) to be running.
 
 ## Setup
 
